@@ -24,8 +24,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ColorPicker } from '@/components/shared/ColorPicker';
-import { IconPicker } from '@/components/shared/IconPicker';
+import { AppearanceField } from '@/components/shared/AppearanceField';
 import { getIcon } from '@/components/shared/icon-pool';
 import { categoriesApi } from '@/features/categories/categoriesApi';
 import { cn } from '@/lib/utils/cn';
@@ -490,16 +489,14 @@ function QuickCreateDialog({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label>Colore</Label>
-              <ColorPicker value={color} onChange={setColor} />
-            </div>
-            <div className="space-y-2">
-              <Label>Icona</Label>
-              <IconPicker value={icon} onChange={setIcon} color={color} />
-            </div>
-          </div>
+          <AppearanceField
+            name={name}
+            namePlaceholder="Nuova categoria"
+            color={color}
+            icon={icon}
+            onColorChange={setColor}
+            onIconChange={setIcon}
+          />
 
           {error && <p className="text-sm text-destructive">{error}</p>}
 

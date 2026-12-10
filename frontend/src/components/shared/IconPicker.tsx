@@ -1,126 +1,126 @@
-import { useState } from 'react';
-import { Smile, Search, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useMemo, useState } from 'react';
+import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 import { cn } from '@/lib/utils/cn';
-import { ICON_POOL, getIcon } from './icon-pool';
+import { ICON_GROUPS, searchIcons, suggestIcons, type IconEntry } from './icon-pool';
 
 interface Props {
   value: string | null | undefined;
   onChange: (icon: string | null) => void;
-  /** Colore dell'icona (anteprima trigger) */
+  /** Colore dell'icona selezionata. */
   color?: string | null;
+  /** Nome della categoria/conto: da qui escono i suggerimenti in cima. */
+  name?: string;
 }
 
-export function IconPicker({ value, onChange, color }: Props) {
-  const [open, setOpen] = useState(false);
+/**
+ * Pannello di scelta icona, **sempre nel flusso** (niente popover): vive dentro
+ * i Dialog, dove un popover viene tagliato dall'`overflow` del `DialogContent`
+ * e, più largo della colonna, faceva scorrere la modale di lato. Lo ospita
+ * `AppearanceField`.
+ */
+export function IconPickerPanel({ value, onChange, color, name }: Props) {
   const [query, setQuery] = useState('');
+  const q = query.trim();
 
-  const Selected = getIcon(value);
-  const entries = Object.entries(ICON_POOL).filter(([key]) =>
-    !query.trim() || key.toLowerCase().includes(query.toLowerCase()),
+  const results = useMemo(() => (q ? searchIcons(q) : []), [q]);
+  const suggested = useMemo(() => (q ? [] : suggestIcons(name ?? '')), [q, name]);
+
+  const renderGrid = (icons: IconEntry[]) => (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-1">
+      {icons.map(({ key, icon: Icon, label }) => {
+        const selected = value === key;
+        return (
+          <button
+            key={key}
+            type="button"
+            aria-label={label}
+            aria-pressed={selected}
+            onClick={() => onChange(key)}
+            className={cn(
+              'flex aspect-square w-full items-center justify-center rounded-lg text-foreground/80 transition-colors hover:bg-foreground/[0.06] hover:text-foreground',
+              selected && 'ring-2 ring-inset',
+            )}
+            style={
+              selected
+                ? {
+                    color: color ?? undefined,
+                    backgroundColor: color ? `${color}24` : 'hsl(var(--accent))',
+                    ['--tw-ring-color' as string]: color ?? 'hsl(var(--ring))',
+                  }
+                : undefined
+            }
+          >
+            <Icon className="h-5 w-5" strokeWidth={1.75} />
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const heading = (text: string) => (
+    <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+      {text}
+    </p>
   );
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full justify-start gap-2 font-normal"
-        >
-          {value ? (
-            <Selected
-              className="h-5 w-5 shrink-0"
-              style={color ? { color } : undefined}
-            />
-          ) : (
-            <Smile className="h-5 w-5 shrink-0 opacity-50" />
-          )}
-          <span className="truncate text-sm">
-            {value ?? <span className="text-muted-foreground">Scegli icona</span>}
-          </span>
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        className="w-80 p-0"
-        align="start"
-        // Dentro un Radix Dialog, react-remove-scroll blocca il touch-scroll
-        // sul contenuto portato in portal fuori dal sottoalbero del Dialog:
-        // disablePortal lo tiene inline così lo scroll nativo funziona anche
-        // su touch (bug risolto allo stesso modo in CategoryPicker.tsx).
-        disablePortal
-      >
-        <div className="p-3 pb-2 border-b">
-          <div className="relative">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cerca icona…"
-              className="pl-7 h-8 text-sm"
-            />
-          </div>
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cerca: acqua, gas, sci, dentista…"
+            className="h-9 pl-8 text-sm"
+            // Enter nel campo di ricerca non deve inviare il form della modale.
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.preventDefault();
+            }}
+          />
         </div>
+        {value && (
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            className="flex h-9 shrink-0 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" />
+            Nessuna
+          </button>
+        )}
+      </div>
 
-        <div
-          className="overflow-y-auto px-3 py-2"
-          style={{ height: '220px', touchAction: 'pan-y' }}
-        >
-          {entries.length === 0 ? (
-            <p className="text-center text-xs text-muted-foreground py-4">
-              Nessuna icona trovata
+      <div
+        className="max-h-64 space-y-4 overflow-y-auto overscroll-contain pr-1"
+        style={{ touchAction: 'pan-y' }}
+      >
+        {q ? (
+          results.length === 0 ? (
+            <p className="py-6 text-center text-xs text-muted-foreground">
+              Nessuna icona per “{q}”
             </p>
           ) : (
-            <div className="grid grid-cols-7 gap-1">
-              {entries.map(([key, Icon]) => {
-                const selected = value === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-label={key}
-                    title={key}
-                    onClick={() => {
-                      onChange(key);
-                      setOpen(false);
-                    }}
-                    className={cn(
-                      'flex h-9 w-full items-center justify-center rounded-md border transition-colors hover:bg-accent',
-                      selected && 'bg-accent ring-2 ring-ring',
-                    )}
-                  >
-                    <Icon
-                      className="h-4 w-4"
-                      style={selected && color ? { color } : undefined}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {value && (
-          <div className="p-2 border-t">
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="w-full"
-              onClick={() => onChange(null)}
-            >
-              <X className="h-3.5 w-3.5 mr-1" />
-              Rimuovi icona
-            </Button>
-          </div>
+            renderGrid(results)
+          )
+        ) : (
+          <>
+            {suggested.length > 0 && (
+              <section>
+                {heading('Suggerite per il nome')}
+                {renderGrid(suggested)}
+              </section>
+            )}
+            {ICON_GROUPS.map((g) => (
+              <section key={g.label}>
+                {heading(g.label)}
+                {renderGrid(g.icons)}
+              </section>
+            ))}
+          </>
         )}
-      </PopoverContent>
-    </Popover>
+      </div>
+    </div>
   );
 }

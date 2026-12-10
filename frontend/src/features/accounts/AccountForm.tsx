@@ -21,8 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ColorPicker } from '@/components/shared/ColorPicker';
-import { IconPicker } from '@/components/shared/IconPicker';
+import { AppearanceField } from '@/components/shared/AppearanceField';
 import { useConfirm } from '@/components/shared/confirm';
 import { eurosToCents, centsToNumber, formatCents } from '@/lib/utils/currency';
 import { sortByName } from '@/lib/utils/sort';
@@ -244,27 +243,14 @@ export function AccountForm({ open, onOpenChange, account, paymentCandidates }: 
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label>Colore</Label>
-              {/* `inline`: dentro un Dialog il popover verrebbe tagliato
-                  dall'overflow del DialogContent e la palette del tema, che sta
-                  in cima, sparirebbe. */}
-              <ColorPicker
-                inline
-                value={watch('color') || null}
-                onChange={(c) => setValue('color', c ?? '', { shouldDirty: true })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Icona</Label>
-              <IconPicker
-                value={watch('icon') || null}
-                onChange={(i) => setValue('icon', i ?? '', { shouldDirty: true })}
-                color={watch('color') || null}
-              />
-            </div>
-          </div>
+          <AppearanceField
+            name={watch('name') ?? ''}
+            namePlaceholder="Nuovo conto"
+            color={watch('color') || null}
+            icon={watch('icon') || null}
+            onColorChange={(c) => setValue('color', c ?? '', { shouldDirty: true })}
+            onIconChange={(i) => setValue('icon', i ?? '', { shouldDirty: true })}
+          />
 
           {mutation.isError && (
             <p className="text-sm text-destructive">{(mutation.error as Error).message}</p>

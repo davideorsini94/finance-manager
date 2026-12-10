@@ -35,6 +35,10 @@ Ogni riga della [[Pagina Movimenti]] porta un bordo sinistro di 3px col **colore
 - **`POST /categories/recolor`** (pulsante "Riallinea al tema" nella pagina Categorie) assegna una tinta a ogni categoria **radice** in ordine alfabetico e la propaga ai figli, cioè lo stesso modello di ereditarietà che vale già quando si cambia il colore di una radice a mano. Con più radici che tinte la palette si ripete, ma due radici adiacenti in elenco non ricevono mai lo stesso colore. Operazione massiva e non annullabile → `useConfirm()` che dice **quante** categorie tocca
 - La palette viaggia dal frontend al backend nella richiesta: i token di design vivono nel frontend, il backend valida solo che siano esadecimali
 
+## Icone delle categorie
+
+Catalogo in `frontend/src/components/shared/icon-pool.ts` (`ICON_GROUPS`, 143 icone lucide in 9 gruppi: soldi e banca, spesa e cibo, casa e utenze, trasporti, salute e cura, famiglia, tempo libero, lavoro e servizi, generiche). Ogni icona ha un'etichetta italiana che fa da nome accessibile e da testo nell'anteprima. Il selettore (`IconPickerPanel`, ospitato da `AppearanceField`) cerca su chiave, etichetta e parole chiave senza accenti e propone in cima le icone adatte al nome scritto (`suggestIcons`). Tratto 1.75 nel selettore e nell'anteprima.
+
 ## Colori: token, non classi Tailwind
 
 Dal 2026-10-16 (v0.18.0) il testo di importi ed esiti in tutta l'app usa `--pos`/`--neg` (50 occorrenze `emerald-*`/`red-*`/`rose-*` sostituite in report, proiezioni, impostazioni, inviti, revisione). Restano con colori fissi solo alcuni banner di stato con fondo pieno. Il wizard di import (`ImportWizard.tsx`) era interamente in `slate`/`blue` e ora usa i token.

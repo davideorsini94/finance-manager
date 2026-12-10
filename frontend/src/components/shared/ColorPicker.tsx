@@ -57,11 +57,13 @@ interface Props {
    * non si perde niente.
    */
   inline?: boolean;
+  /** Con `inline`: niente cornice propria (la mette chi lo ospita, es. `AppearanceField`). */
+  embedded?: boolean;
 }
 
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
 
-export function ColorPicker({ value, onChange, label, inline = false }: Props) {
+export function ColorPicker({ value, onChange, label, inline = false, embedded = false }: Props) {
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState(value && !PRESETS.includes(value) ? value : '');
 
@@ -181,7 +183,7 @@ export function ColorPicker({ value, onChange, label, inline = false }: Props) {
   );
 
   if (inline) {
-    return <div className="rounded-md border p-3">{panel}</div>;
+    return <div className={embedded ? undefined : 'rounded-md border p-3'}>{panel}</div>;
   }
 
   return (
